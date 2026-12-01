@@ -13,10 +13,10 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     setCart(JSON.parse(localStorage.getItem("cart") || "[]"));
-    // Auto-fill email if saved from login/signup
     const savedEmail = localStorage.getItem("email") || localStorage.getItem("user_email") || "";
     if (savedEmail) setEmail(savedEmail);
   }, []);
+
   const total = cart.reduce((s, i) => s + Number(i.price) * (i.qty || 1), 0);
 
   const handleCheckout = async (e: React.FormEvent) => {
@@ -24,7 +24,12 @@ export default function CheckoutPage() {
     setLoading(true);
     try {
       const token = localStorage.getItem("access") || "";
-      const res = await fetch("/api/orders/", {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
+
+      // If API_URL is set, use it. If not, /api/orders/ will use next.config.js rewrite
+      const url = API_URL ? `${API_URL.replace(/\/$/, "")}/api/orders/` : "/api/orders/";
+
+      const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
         body: JSON.stringify({
@@ -36,17 +41,21 @@ export default function CheckoutPage() {
           items: cart.map(i => ({ product: i.id, quantity: i.qty || 1, price: i.price }))
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || JSON.stringify(data).slice(0, 300));
 
-      // FIX: Backend returns Paystack URL - redirect there, don't go to verify yet
+      const text = await res.text();
+      let data: any = {};
+      try { data = JSON.parse(text); } catch { throw new Error(text.slice(0, 300) || "Server did not return JSON"); }
+      if (!res.ok) throw new Error(data.error || data.detail || JSON.stringify(data).slice(0, 300));
+
       if (data.authorization_url) {
         localStorage.setItem("cart", "[]");
         window.location.href = data.authorization_url;
       } else {
-        throw new Error("No Paystack URL returned");
+        throw new Error("No Paystack URL returned from backend");
       }
-    } catch (err: any) { alert(err.message); }
+    } catch (err: any) {
+      alert(err.message || "Failed to fetch - backend not reachable");
+    }
     setLoading(false);
   };
 
@@ -65,4 +74,4 @@ export default function CheckoutPage() {
       </form>
     </div>
   );
-          }
+}
