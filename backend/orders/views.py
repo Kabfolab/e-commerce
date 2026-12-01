@@ -1,7 +1,7 @@
 import requests
 import os
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from .models import Order
@@ -30,6 +30,8 @@ def create_order(request):
 
     # 1. Create order first with a temp ref - we will update after Paystack
     order = Order.objects.create(
+        user=request.user if request.user.is_authenticated else None,
+        status='pending',
         name=name,
         email=email,
         phone=phone,
@@ -69,3 +71,56 @@ def create_order(request):
         "authorization_url": pay_data["data"]["authorization_url"],
         "reference": pay_data["data"]["reference"],
     }, status=status.HTTP_201_CREATED)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_orders(request):
+    orders = Order.objects.filter(user=request.user).order_by('-created_at')
+    data = []
+    for o in orders:
+        data.append({
+            "id": o.id,
+            "name": o.name,
+            "email": o.email,
+            "phone": o.phone,
+            "address": o.address,
+            "total": o.total,
+            "status": o.status,
+            "paystack_ref": o.paystack_ref,
+            "items": o.items,
+            "created_at": o.created_at,
+        })
+    return Response(data)
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def verify_payment(request):
+    reference = request.query_params.get('reference')
+    if not reference:
+        return Response({"error": "No reference provided"}, status=status.HTTP_400_BAD_REQUEST)
+
+    headers = {"Authorization": f"Bearer {PAYSTACK_SECRET_KEY}"}
+    try:
+        r = requests.get(f"https://api.paystack.co/transaction/verify/{reference}", headers=headers, timeout=20)
+        pay_data = r.json()
+    except Exception as e:
+        return Response({"error": f"Paystack verify failed: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY)
+
+    if not pay_data.get("status"):
+        return Response({"error": "Verification failed"}, status=status.HTTP_400_BAD_REQUEST)
+
+    pay_status = pay_data["data"]["status"]
+    try:
+        order = Order.objects.get(paystack_ref=reference)
+        if pay_status == "success":
+            order.status = "paid"
+        else:
+            order.status = "failed"
+        order.save()
+    except Order.DoesNotExist:
+        pass
+
+    return Response({
+        "status": pay_status,
+        "data": pay_data["data"]
+    })
