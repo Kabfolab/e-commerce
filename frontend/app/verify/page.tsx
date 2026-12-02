@@ -19,9 +19,8 @@ function VerifyContent() {
       try {
         const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
         const url = API_URL
-          ? `${API_URL.replace(/\/$/, "")}/api/orders/verify/?reference=${reference}`
-          : `/api/orders/verify/?reference=${reference}`;
-
+          ? `${API_URL.replace(/\/$/, "")}/api/orders/verify/${reference}/`
+          : `/api/orders/verify/${reference}/`;
         const res = await fetch(url);
         const data = await res.json();
 
