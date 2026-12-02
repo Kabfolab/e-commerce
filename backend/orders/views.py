@@ -94,8 +94,11 @@ def list_orders(request):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
-def verify_payment(request):
-    reference = request.query_params.get('reference')
+def verify_payment(request, reference=None):
+    # FIX: Accept reference from URL path (/verify/ORDER-3/)
+    # AND from query (?reference=ORDER-3) - both now work
+    reference = reference or request.query_params.get('reference') or request.query_params.get('trxref')
+
     if not reference:
         return Response({"error": "No reference provided"}, status=status.HTTP_400_BAD_REQUEST)
 
