@@ -7,14 +7,32 @@ from rest_framework import status
 from django.conf import settings
 from .models import Order
 from .emails import send_email
+from products.models import Product
 
 PAYSTACK_SECRET_KEY = os.environ.get("PAYSTACK_SECRET_KEY")
+
+def format_items_html(items):
+    if not isinstance(items, list):
+        return str(items)
+    rows = []
+    for i in items:
+        if isinstance(i, dict):
+            product_id = i.get('product') or i.get('product_id') or i.get('id')
+            quantity = i.get('quantity', 1)
+            price = i.get('price', '')
+            name = i.get('name')
+            if not name and product_id:
+                product = Product.objects.filter(id=product_id).first()
+                name = product.name if product else f"Product #{product_id}"
+            rows.append(f"<li>{name} x{quantity} - ₦{price}</li>")
+        else:
+            rows.append(f"<li>{i}</li>")
+    return "".join(rows)
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def create_order(request):
     data = request.data
-
     name = data.get('full_name') or data.get('name')
     email = data.get('email')
     phone = data.get('phone')
@@ -120,7 +138,7 @@ def verify_payment(request, reference=None):
         order.save()
 
         if pay_status == "success" and not was_paid:
-            items_html = "".join([f"<li>{i}</li>" for i in order.items]) if isinstance(order.items, list) else str(order.items)
+            items_html = format_items_html(order.items)
             send_email(
                 settings.ADMIN_EMAIL,
                 f"New Paid Order #{order.id} - ₦{order.total:,}",
@@ -129,7 +147,7 @@ def verify_payment(request, reference=None):
             send_email(
                 order.email,
                 f"Order Confirmed #{order.id}",
-                f"<h2>Thank you, {order.name}!</h2><p>Your payment of ₦{order.total:,} was successful.</p><p>We will deliver to: {order.address}</p><p>Phone: {order.phone}</p>"
+                f"<h2>Thank you, {order.name}!</h2><p>Your payment of ₦{order.total:,} was successful.</p><p>We will deliver to: {order.address}</p><p>Phone: {order.phone}</p><h3>Items</h3><ul>{items_html}</ul>"
             )
     except Order.DoesNotExist:
         pass
