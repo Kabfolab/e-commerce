@@ -4,7 +4,9 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
+from django.conf import settings
 from .models import Order
+from .emails import send_email
 
 PAYSTACK_SECRET_KEY = os.environ.get("PAYSTACK_SECRET_KEY")
 
@@ -28,7 +30,6 @@ def create_order(request):
     except:
         return Response({"error": "Total must be a number"}, status=status.HTTP_400_BAD_REQUEST)
 
-    # 1. Create order first with a temp ref - we will update after Paystack
     order = Order.objects.create(
         user=request.user if request.user.is_authenticated else None,
         status='pending',
@@ -41,14 +42,13 @@ def create_order(request):
         items=items,
     )
 
-    # 2. Init Paystack - amount must be in kobo
     headers = {
         "Authorization": f"Bearer {PAYSTACK_SECRET_KEY}",
         "Content-Type": "application/json"
     }
     payload = {
         "email": email,
-        "amount": total * 100,  # kobo
+        "amount": total * 100,
         "reference": f"ORDER-{order.id}",
         "callback_url": "https://e-commerce-project-eta-lyart.vercel.app/verify",
     }
@@ -62,7 +62,6 @@ def create_order(request):
     if not pay_data.get("status"):
         return Response({"error": pay_data.get("message", "Paystack init failed")}, status=status.HTTP_400_BAD_REQUEST)
 
-    # 3. Save real reference and return URL to frontend
     order.paystack_ref = pay_data["data"]["reference"]
     order.save()
 
@@ -95,8 +94,6 @@ def list_orders(request):
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def verify_payment(request, reference=None):
-    # FIX: Accept reference from URL path (/verify/ORDER-3/)
-    # AND from query (?reference=ORDER-3) - both now work
     reference = reference or request.query_params.get('reference') or request.query_params.get('trxref')
 
     if not reference:
@@ -115,11 +112,25 @@ def verify_payment(request, reference=None):
     pay_status = pay_data["data"]["status"]
     try:
         order = Order.objects.get(paystack_ref=reference)
+        was_paid = order.status == "paid"
         if pay_status == "success":
             order.status = "paid"
         else:
             order.status = "failed"
         order.save()
+
+        if pay_status == "success" and not was_paid:
+            items_html = "".join([f"<li>{i}</li>" for i in order.items]) if isinstance(order.items, list) else str(order.items)
+            send_email(
+                settings.ADMIN_EMAIL,
+                f"New Paid Order #{order.id} - ₦{order.total:,}",
+                f"<h2>New Paid Order #{order.id}</h2><p><b>Name:</b> {order.name}</p><p><b>Phone:</b> {order.phone}</p><p><b>Email:</b> {order.email}</p><p><b>Address:</b> {order.address}</p><p><b>Total:</b> ₦{order.total:,}</p><p><b>Ref:</b> {order.paystack_ref}</p><h3>Items</h3><ul>{items_html}</ul>"
+            )
+            send_email(
+                order.email,
+                f"Order Confirmed #{order.id}",
+                f"<h2>Thank you, {order.name}!</h2><p>Your payment of ₦{order.total:,} was successful.</p><p>We will deliver to: {order.address}</p><p>Phone: {order.phone}</p>"
+            )
     except Order.DoesNotExist:
         pass
 
