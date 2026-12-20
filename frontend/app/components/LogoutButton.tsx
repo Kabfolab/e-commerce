@@ -1,17 +1,24 @@
 "use client"
+import { useEffect, useState } from "react"
 
 export default function LogoutButton() {
+  const [loggedIn, setLoggedIn] = useState(false)
+
+  useEffect(() => {
+    setLoggedIn(localStorage.getItem("loggedIn") === "true")
+  }, [])
+
+  if (!loggedIn) return null
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout/", { method: "POST" }).catch(() => {})
+    localStorage.removeItem("loggedIn")
+    window.location.href = "/login"
+  }
+
   return (
-  <div className="fixed top-0 left-0 right-0 z-50 h-12 bg-white shadow flex items-center justify-end px-4">
-    <button
-      onClick={() => {
-        localStorage.clear()
-        window.location.href = "/login"
-      }}
-      className="px-4 py-1.5 bg-red-600 text-white rounded-lg text-sm font-medium"
-    >
+    <button onClick={handleLogout} className="text-sm font-medium">
       Logout
     </button>
-  </div>
-)
+  )
 }
