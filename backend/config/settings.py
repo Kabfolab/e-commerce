@@ -38,6 +38,12 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'users.authentication.JWTAuthentication',
+    ],
+}
+
 ROOT_URLCONF = 'config.urls'
 WSGI_APPLICATION = 'config.wsgi.application'
 
@@ -132,6 +138,7 @@ CORS_ALLOW_HEADERS = [
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY")
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "onboarding@resend.dev")
+
 
 
 APPEND_SLASH = False
