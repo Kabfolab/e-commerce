@@ -33,11 +33,9 @@ export default function LoginPage() {
       if (!res.ok) {
         alert(data.detail || data.message || "Login failed")
       } else {
-        localStorage.setItem("access", data.access || "")
-        localStorage.setItem("refresh", data.refresh || "")
-        alert("Login successful!")
-        window.location.href = "/shop"
+        window.location.href = data.user.is_staff ? "/admin" : "/shop"
       }
+        
     } catch (err: any) {
       alert("REAL ERROR: " + err.message)
     }
