@@ -57,3 +57,10 @@ def login(request):
         path="/",
     )
     return response
+    
+
+@api_view(['POST'])
+def logout(request):
+    response = Response({"detail": "Logged out"})
+    response.delete_cookie("token", path="/", samesite="Lax")
+    return response
