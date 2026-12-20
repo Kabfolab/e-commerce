@@ -45,7 +45,15 @@ def login(request):
     payload = {"id": user.id, "exp": datetime.utcnow() + timedelta(days=7)}
     token = jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
     
-    return Response({
-        "token": token,
-        "user": {"id": user.id, "name": user.first_name, "email": user.email}
+    response = Response({
+        "user": {"id": user.id, "name": user.first_name, "email": user.email, "is_staff": user.is_staff}
     })
+    response.set_cookie(
+        "token", token,
+        httponly=True,
+        secure=not settings.DEBUG,
+        samesite="Lax",
+        max_age=7 * 24 * 60 * 60,
+        path="/",
+    )
+    return response
