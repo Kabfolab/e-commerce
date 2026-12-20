@@ -1,5 +1,5 @@
 import "./globals.css";
-import LogoutButton from "./components/LogoutButton"
+import Header from "./components/Header"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -7,8 +7,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script src="https://cdn.tailwindcss.com"></script>
       </head>
-      <body className="pt-14">
-        <LogoutButton />
+      <body>
+       <Header /> 
         {children}
       </body>
     </html>
