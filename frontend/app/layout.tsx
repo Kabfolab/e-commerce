@@ -7,7 +7,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script src="https://cdn.tailwindcss.com"></script>
       </head>
-      <body>
+      <body className="pt-14">
         <LogoutButton />
         {children}
       </body>
