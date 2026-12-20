@@ -29,10 +29,12 @@ export default function LoginPage() {
         setLoading(false)
         return
       }
+      
 
       if (!res.ok) {
         alert(data.detail || data.message || "Login failed")
       } else {
+        localStorage.setItem("loggedIn", "true")
         window.location.href = data.user.is_staff ? "/admin" : "/shop"
       }
         
@@ -102,7 +104,11 @@ export default function LoginPage() {
         </div>
 
         <button
-          onClick={() => { localStorage.clear(); alert("Signed out") }}
+          onClick={async () => {
+            await fetch("/api/auth/logout/", { method: "POST" }).catch(() => {})
+            localStorage.removeItem("loggedIn")
+            alert("Signed out")
+          }}
           className="w-full mt-3 text-sm text-gray-400"
         >
           Sign Out
