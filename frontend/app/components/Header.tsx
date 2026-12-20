@@ -23,18 +23,32 @@ export default function Header() {
         </Link>
 
         <nav className="flex items-center gap-2 sm:gap-5">
-          <Link href="/shop" className="hidden sm:block text-sm font-medium text-gray-600 hover:text-black transition">
+          <Link
+            href="/shop"
+            className="hidden sm:block text-sm font-medium text-gray-600 hover:text-black transition"
+          >
             Shop
           </Link>
-          <Link href="/cart" className="px-5 py-2.5 bg-black text-white rounded-full text-sm font-semibold active:scale-95 transition">
+
+          <Link
+            href={loggedIn ? "/cart" : "/login"}
+            className="px-5 py-2.5 bg-black text-white rounded-full text-sm font-semibold active:scale-95 transition"
+          >
             Cart
           </Link>
+
           {loggedIn ? (
-            <button onClick={handleLogout} className="text-sm font-medium text-gray-600 hover:text-red-600 transition">
+            <button
+              onClick={handleLogout}
+              className="text-sm font-medium text-gray-600 hover:text-red-600 transition"
+            >
               Logout
             </button>
           ) : (
-            <Link href="/login" className="text-sm font-medium text-gray-600 hover:text-black transition">
+            <Link
+              href="/login"
+              className="text-sm font-medium text-gray-600 hover:text-black transition"
+            >
               Login
             </Link>
           )}
