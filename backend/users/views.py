@@ -57,7 +57,7 @@ def login(request):
         path="/",
     )
     return response
-    
+
 
 @api_view(['POST'])
 def logout(request):
