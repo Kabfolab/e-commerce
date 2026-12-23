@@ -11,37 +11,32 @@ export default function LoginPage() {
     e.preventDefault()
     setLoading(true)
     try {
-      // FIX 1: Use /api/ (proxy) not full Render URL
-      // FIX 2: Add / at end for Django
       const res = await fetch("/api/auth/login/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       })
 
-      // FIX 3: Read as text first to avoid <!DOCTYPE crash
       const text = await res.text()
       let data
       try {
         data = JSON.parse(text)
       } catch {
         alert("Backend error (check Render logs):\n" + text.slice(0, 800))
-        setLoading(false)
         return
       }
-      
 
       if (!res.ok) {
         alert(data.detail || data.message || "Login failed")
       } else {
         localStorage.setItem("loggedIn", "true")
-        window.location.href = data.user.is_staff ? "/admin" : "/shop"
+        window.location.href = data.user?.is_staff ? "/admin" : "/shop"
       }
-        
     } catch (err: any) {
       alert("REAL ERROR: " + err.message)
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   const testConnection = async () => {
@@ -51,10 +46,10 @@ export default function LoginPage() {
         alert("✅ RENDER IS REACHABLE! Backend is awake (405 is correct)")
       } else {
         const t = await res.text()
-        alert(`Status ${res.status}: ${t.slice(0,300)}`)
+        alert(`Status ${res.status}: ${t.slice(0, 300)}`)
       }
     } catch (err: any) {
-      alert("Failed to fetch: " + err.message + "\nCheck next.config.js is svyy")
+      alert("Failed to fetch: " + err.message + "\nCheck next.config.js rewrites")
     }
   }
 
@@ -70,7 +65,7 @@ export default function LoginPage() {
             placeholder="Email address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-600"
             required
           />
           <input
@@ -78,20 +73,25 @@ export default function LoginPage() {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-600"
             required
           />
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition" >
-          </button>       
+            className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold py-3 rounded-lg transition"
+          >
             {loading ? "Loading..." : "Login"}
           </button>
         </form>
 
-        
+        <button
+          onClick={testConnection}
+          className="w-full mt-3 text-sm text-gray-400"
+        >
+          Test Backend Connection
+        </button>
 
         <div className="mt-6 text-center text-sm">
           <span className="text-gray-500">Don't have an account? </span>
