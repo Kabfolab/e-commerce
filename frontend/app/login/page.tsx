@@ -91,12 +91,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <button
-          onClick={testConnection}
-          className="w-full mt-4 py-2.5 bg-red-600 text-white rounded-lg text-sm font-medium"
-        >
-          🔴 TEST RENDER CONNECTION
-        </button>
+        
 
         <div className="mt-6 text-center text-sm">
           <span className="text-gray-500">Don't have an account? </span>
