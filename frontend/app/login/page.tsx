@@ -104,8 +104,8 @@ export default function LoginPage() {
             localStorage.removeItem("loggedIn")
             alert("Signed out")
           }}
-          className="w-full mt-3 text-sm text-gray-400"
-        >
+          className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition"        
+          >
           Sign Out
         </button>
       </div>
