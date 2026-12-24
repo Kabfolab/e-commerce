@@ -2,7 +2,7 @@
 
 A full-stack e-commerce web application for natural healing products, with product browsing, cart, checkout, and online payment.
 
-Live Demo: [PASTE-VERCEL-LINK-HERE](PASTE-VERCEL-LINK-HERE)
+Live Demo: https://e-commerce-project-eta-lyart.vercel.app/
 Backend API:https://e-commerce-svyy.onrender.com/api/auth/register/
 
 ## Screenshots
