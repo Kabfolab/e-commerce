@@ -60,4 +60,4 @@ Backend API:https://e-commerce-svyy.onrender.com/api/auth/register/
 ## Author
 
   Idrees Afolabi Olagoke
-- GitHub: [github.com/PASTE-YOUR-USERNAME](https://github.com/PASTE-YOUR-USERNAME)
+- GitHub: github.com/kabfolab
