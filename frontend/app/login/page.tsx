@@ -40,18 +40,21 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
-        <h1 className="text-2xl font-bold mb-2">Welcome Back</h1>
-        <p className="text-gray-500 mb-6 text-sm">Login to your account</p>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-green-500 via-green-600 to-green-800 px-4 py-10">
+      <div className="w-full max-w-md bg-white rounded-[2rem] shadow-2xl px-8 py-12">
+        <div className="text-center mb-8">
+          <div className="text-6xl mb-4">🌿</div>
+          <h1 className="text-3xl font-bold text-gray-900">Natural Herbs</h1>
+          <p className="text-gray-500 mt-2">Login to continue</p>
+        </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form onSubmit={handleLogin} className="space-y-5">
           <input
             type="email"
-            placeholder="Email address"
+            placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-600"
+            className="w-full px-5 py-4 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
             required
           />
           <input
@@ -59,21 +62,23 @@ export default function LoginPage() {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-600"
+            className="w-full px-5 py-4 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
             required
           />
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold py-3 rounded-lg transition"
+            className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold py-4 rounded-2xl transition text-lg"
           >
-            {loading ? "Loading..." : "Login"}
+            {loading ? "Loading..." : "Log In"}
           </button>
         </form>
 
-        <div className="mt-6 text-center text-sm">
-          <span className="text-gray-500">Don't have an account? </span>
-          <Link href="/signup" className="font-medium underline">Sign up</Link>
+        <div className="mt-6 text-center">
+          <span className="text-gray-900">No account? </span>
+          <Link href="/signup" className="font-semibold text-green-600">
+            Sign Up
+          </Link>
         </div>
       </div>
     </div>
