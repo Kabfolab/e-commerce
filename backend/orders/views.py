@@ -1,5 +1,6 @@
 import requests
 import os
+from decimal import Decimal
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -29,6 +30,58 @@ def format_items_html(items):
             rows.append(f"<li>{i}</li>")
     return "".join(rows)
 
+def calculate_cart(items):
+    if not isinstance(items, list) or len(items) == 0:
+        return None, None, "Cart is empty"
+
+    calculated_total = Decimal("0")
+    clean_items = []
+
+    for item in items:
+        if not isinstance(item, dict):
+            return None, None, "Invalid cart item"
+
+        product_id = item.get('product') or item.get('product_id') or item.get('id')
+        quantity = item.get('quantity') or item.get('qty') or 1
+
+        try:
+            quantity = int(quantity)
+        except (TypeError, ValueError):
+            return None, None, "Invalid quantity"
+
+        if quantity < 1:
+            return None, None, "Quantity must be at least 1"
+
+        product = Product.objects.filter(id=product_id).first()
+        if not product:
+            return None, None, f"Product {product_id} not found"
+
+        price = Decimal(str(product.price))
+        line_total = price * quantity
+        calculated_total += line_total
+
+        clean_items.append({
+            "product": product.id,
+            "name": product.name,
+            "price": str(price),
+            "quantity": quantity,
+            "line_total": str(line_total),
+        })
+
+    return int(calculated_total), clean_items, None
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def preview_order(request):
+    total, clean_items, error = calculate_cart(request.data.get('items', []))
+    if error:
+        return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
+
+    return Response({
+        "total": total,
+        "items": clean_items,
+    })
+
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def create_order(request):
@@ -37,16 +90,17 @@ def create_order(request):
     email = data.get('email')
     phone = data.get('phone')
     address = data.get('address')
-    total = data.get('total')
     items = data.get('items', [])
 
-    if not all([name, email, phone, address, total]):
-        return Response({"error": "Missing name, email, phone, address or total"}, status=status.HTTP_400_BAD_REQUEST)
+    if not all([name, email, phone, address]):
+        return Response(
+            {"error": "Missing name, email, phone or address"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
-    try:
-        total = int(total)
-    except:
-        return Response({"error": "Total must be a number"}, status=status.HTTP_400_BAD_REQUEST)
+    total, clean_items, error = calculate_cart(items)
+    if error:
+        return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
 
     order = Order.objects.create(
         user=request.user if request.user.is_authenticated else None,
@@ -57,7 +111,7 @@ def create_order(request):
         address=address,
         total=total,
         paystack_ref="temp",
-        items=items,
+        items=clean_items,
     )
 
     headers = {
@@ -72,19 +126,32 @@ def create_order(request):
     }
 
     try:
-        r = requests.post("https://api.paystack.co/transaction/initialize", json=payload, headers=headers, timeout=20)
+        r = requests.post(
+            "https://api.paystack.co/transaction/initialize",
+            json=payload,
+            headers=headers,
+            timeout=20
+        )
         pay_data = r.json()
     except Exception as e:
-        return Response({"error": f"Paystack connection failed: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY)
+        return Response(
+            {"error": f"Paystack connection failed: {str(e)}"},
+            status=status.HTTP_502_BAD_GATEWAY
+        )
 
     if not pay_data.get("status"):
-        return Response({"error": pay_data.get("message", "Paystack init failed")}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"error": pay_data.get("message", "Paystack init failed")},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     order.paystack_ref = pay_data["data"]["reference"]
     order.save()
 
     return Response({
         "order_id": order.id,
+        "total": order.total,
+        "items": clean_items,
         "authorization_url": pay_data["data"]["authorization_url"],
         "reference": pay_data["data"]["reference"],
     }, status=status.HTTP_201_CREATED)
@@ -119,25 +186,36 @@ def verify_payment(request, reference=None):
 
     headers = {"Authorization": f"Bearer {PAYSTACK_SECRET_KEY}"}
     try:
-        r = requests.get(f"https://api.paystack.co/transaction/verify/{reference}", headers=headers, timeout=20)
+        r = requests.get(
+            f"https://api.paystack.co/transaction/verify/{reference}",
+            headers=headers,
+            timeout=20
+        )
         pay_data = r.json()
     except Exception as e:
-        return Response({"error": f"Paystack verify failed: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY)
+        return Response(
+            {"error": f"Paystack verify failed: {str(e)}"},
+            status=status.HTTP_502_BAD_GATEWAY
+        )
 
     if not pay_data.get("status"):
         return Response({"error": "Verification failed"}, status=status.HTTP_400_BAD_REQUEST)
 
     pay_status = pay_data["data"]["status"]
+    paid_amount = pay_data["data"]["amount"]
+
     try:
         order = Order.objects.get(paystack_ref=reference)
         was_paid = order.status == "paid"
-        if pay_status == "success":
+        expected_amount = order.total * 100
+
+        if pay_status == "success" and paid_amount == expected_amount:
             order.status = "paid"
         else:
             order.status = "failed"
         order.save()
 
-        if pay_status == "success" and not was_paid:
+        if order.status == "paid" and not was_paid:
             items_html = format_items_html(order.items)
             send_email(
                 settings.ADMIN_EMAIL,
