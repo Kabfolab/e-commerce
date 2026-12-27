@@ -4,6 +4,7 @@ A full-stack e-commerce web application for natural healing products, with produ
 
 Live Demo: https://e-commerce-project-eta-lyart.vercel.app/
 Backend API:https://e-commerce-svyy.onrender.com/api/auth/register/
+login demo: username: test123@gmail.com; password: test123456
 
 ## Screenshots
 
